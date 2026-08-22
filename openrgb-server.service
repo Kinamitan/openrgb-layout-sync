@@ -1,0 +1,13 @@
+[Unit]
+Description=OpenRGB local SDK server
+After=graphical-session.target
+
+[Service]
+Type=simple
+# Detect hardware once, then keep it available to fast local OpenRGB clients.
+ExecStart=/usr/bin/openrgb --server --server-host 127.0.0.1 --noautoconnect
+Restart=on-failure
+RestartSec=3
+
+[Install]
+WantedBy=default.target
