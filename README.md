@@ -24,7 +24,7 @@ Clone the repository and run the installer:
 ```bash
 git clone https://github.com/Kinamitan/openrgb-layout-sync.git
 cd openrgb-layout-sync
-./install.sh
+bash install.sh
 ```
 
 No `sudo` is needed.
