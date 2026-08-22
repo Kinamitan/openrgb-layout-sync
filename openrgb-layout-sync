@@ -1,0 +1,43 @@
+#!/usr/bin/env bash
+# Synchronize OpenRGB profiles with KDE Plasma keyboard layouts.
+# Layout 0 -> Eng.orp; layout 1 -> Rus.orp.
+
+set -uo pipefail
+
+readonly OPENRGB_BIN="${OPENRGB_BIN:-/usr/bin/openrgb}"
+readonly PROFILES_DIR="${XDG_CONFIG_HOME:-$HOME/.config}/OpenRGB"
+readonly QDBUS_BIN="${QDBUS_BIN:-/usr/bin/qdbus6}"
+
+load_profile() {
+    local layout_index="$1"
+    local profile
+
+    case "$layout_index" in
+        0) profile="Eng.orp" ;;
+        1) profile="Rus.orp" ;;
+        *) return 0 ;;
+    esac
+
+    [[ -r "$PROFILES_DIR/$profile" ]] || {
+        printf 'OpenRGB profile is missing: %s\n' "$PROFILES_DIR/$profile" >&2
+        return 1
+    }
+
+    "$OPENRGB_BIN" --profile "$PROFILES_DIR/$profile" >/dev/null 2>&1
+}
+
+# The XKB shortcut (including Alt+Shift) does not consistently emit Plasma's
+# layoutChanged D-Bus signal. Poll the same Plasma API instead, so changes made
+# through a shortcut, the tray widget, or an application are all detected.
+last_layout=""
+while :; do
+    current_layout="$($QDBUS_BIN org.kde.keyboard /Layouts org.kde.KeyboardLayouts.getLayout 2>/dev/null || true)"
+    current_layout="${current_layout//$'\n'/}"
+
+    if [[ "$current_layout" =~ ^[01]$ && "$current_layout" != "$last_layout" ]]; then
+        load_profile "$current_layout" || true
+        last_layout="$current_layout"
+    fi
+
+    sleep 0.25
+done
